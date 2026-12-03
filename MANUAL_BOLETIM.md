@@ -15,7 +15,7 @@ Este documento fornece o guia operacional e técnico completo de todas as funcio
 3. [Boletim Anual Consolidado](#3-boletim-anual-consolidado)
    - [3.1 Consolidação dos 4 Bimestres](#31-consolidação-dos-4-bimestres)
    - [3.2 Cálculo Automático de Médias Anuais](#32-cálculo-automático-de-médias-anuais)
-   - [3.3 Gestão de Transferências (TR. REC / TR. EXP)](#33-gestão-de-transferências-tr-rec--tr-exp)
+   - [3.3 Customizações e Gestão de Transferências (RA, Situação, Categorias e TR. REC / TR. EXP)](#33-customizações-e-gestão-de-transferências-ra-situação-categorias-e-tr-rec--tr-exp)
    - [3.4 Fluxo Oficial de Reingresso (Retorno de Aluno TR. EXP.)](#34-fluxo-oficial-de-reingresso-retorno-de-aluno-tr-exp)
    - [3.5 Frequência Escolar Normativa para Alunos TR. REC & Auditoria de Presenças](#35-frequência-escolar-normativa-para-alunos-tr-rec--auditoria-de-presenças)
    - [3.6 Como Encontrar e Consultar as Chamadas Dia a Dia no Sistema](#36-como-encontrar-e-consultar-as-chamadas-dia-a-dia-no-sistema)
@@ -90,9 +90,9 @@ No card de emissão na aba **Desempenho & Notas**, o operador dispõe de duas op
 - **Botão PDF**: Gera o arquivo `Boletim_[Turma]_[Bimestre]Bimestre.pdf` com cabeçalho oficial contendo:
   - Brasão/Ícone institucional
   - Nome da Escola e Código da Turma
-  - Turno, Ano Letivo e Nome do Professor Regente
+  - Turno, Ano Letivo, Nome do Professor Regente e nome oficial da Disciplina cadastrada em **Disciplinas & Matérias**
   - Grade zebrada de alta legibilidade para impressão e assinatura.
-- **Botão XLSX**: Gera planilha do Excel formatada com cabeçalho colorido, larguras de colunas pré-ajustadas e fórmulas numéricas prontas para cálculos na secretaria.
+- **Botão XLSX**: Gera planilha do Excel formatada com cabeçalho colorido (incluindo o nome oficial da disciplina cadastrada em **Disciplinas & Matérias**), larguras de colunas pré-ajustadas e fórmulas numéricas prontas para cálculos na secretaria.
 
 ---
 
@@ -113,15 +113,19 @@ $$\text{Média Anual} = \frac{\sum_{b=1}^{N} \text{Média do Bimestre } b}{N}$$
 *Onde $N$ representa o número de bimestres efetivamente cursados e com notas válidas registradas.*
 - Estudantes com notas ausentes em um bimestre específico por motivo de matrícula tardia têm a média calculada proporcionalmente aos períodos letivos cursados.
 
-### 3.3 Gestão de Transferências (TR. REC / TR. EXP)
-O sistema mantém total integridade sobre a vida escolar do estudante:
-- **Checkbox "Indicar alunos transferidos (TR. REC / EXP)"**:
+### 3.3 Customizações e Gestão de Transferências (RA, Situação, Arredondamento, Categorias e TR. REC / TR. EXP)
+O card **Boletim Anual Consolidado** oferece cinco caixas de seleção independentes para PDF e Excel (`.xlsx`):
+- **☑ Exibir coluna de R.A. do aluno**: Inclui ou oculta a coluna `RA` no documento (no PDF, ao desmarcar, a coluna do nome do aluno se expande automaticamente).
+- **☑ Exibir coluna de Situação (Aprovado / Retido)**: Inclui ou oculta a coluna `Situação` (`Aprovado`, `Retido`, `Em Curso` ou `TR. EXP.`) tanto no PDF quanto no Excel.
+- **☐ Arredondar Média Anual para inteiro (≥ 0,5)**: Quando desmarcado (padrão), a `Média Anual` é exibida com 1 casa decimal (`0.0`). Quando marcado, arredonda apenas a `Média Anual` para o número inteiro mais próximo adotando o corte em `0,5` (frações `≥ 0,5` sobem para o próximo inteiro — ex.: `7,5 ➔ 8` — e frações `< 0,5` descem — ex.: `7,3 ➔ 7`), mantendo as notas bimestrais (`1º` ao `4º`) em decimal e avaliando a `Situação` sobre a média arredondada.
+- **☐ Incluir categorias trabalhadas após as notas**: Anexa ao final do boletim (PDF e Excel) as categorias pedagógicas trabalhadas nos planos de aula referentes ao **último bimestre com notas disponíveis** para a turma e componente selecionados.
+- **☑ Indicar alunos transferidos (TR. REC / EXP)**:
   - **Transferência Expedida (`TR. EXP.`)**: Alunos que se transferiram para outra escola durante o ano letivo.
     - Se a opção estiver marcada, o nome recebe o sufixo: `(TR. EXP. em DD/MM/AAAA)`.
     - Nos bimestres posteriores à transferência, a nota é preenchida com a sigla `TR. EXP.` em vez de zero ou traço, evitando que a média da turma seja distorcida.
   - **Transferência Recebida (`TR. REC.`)**: Alunos que ingressaram por transferência no decorrer do ano.
     - Recebe o indicativo `(TR. REC. em DD/MM/AAAA)`.
-    - Os bimestres anteriores à matrícula na escola são tratados de acordo com a documentação transferida anexada ao sistema.
+    - Os bimestres anteriores à matrícula na escola são tratados de acordo com a documentação transferida anexada ao sistema; caso não haja notas anteriores registradas e o aluno conclua todos os bimestres a partir de seu ingresso até o 4º bimestre, a média anual e a situação final (`Aprovado` ou `Retido`) em PDF e Excel são fechadas normalmente sobre os bimestres cursados (mantendo `Em Curso` apenas se houver bimestre em aberto após a entrada).
 
 ### 3.4 Fluxo Oficial de Reingresso e Transferência Inteligente de Notas
 Conforme a escrituração escolar normativa, quando um estudante que teve sua transferência expedida retorna à escola ou é transferido entre turmas/escolas:
@@ -191,7 +195,7 @@ Localizada na aba **Aluno (Ficha Individual / Evolução)** da tela de Relatóri
 ## 5. Regras de Negócio e Fórmulas de Avaliação
 
 1. **Escala de Notas**: Padrão de 0,0 a 10,0 com precisão de uma casa decimal (`toFixed(1)`).
-2. **Arredondamento Padrão**: Segue a norma aritmética brasileira padrão (ABNT NBR 5891).
+2. **Arredondamento Padrão e Opção Anual para Inteiro**: Por padrão, segue a escala decimal de uma casa (`0.0`). No **Boletim Anual Consolidado**, é possível ativar opcionalmente o checkbox **Arredondar Média Anual para inteiro (≥ 0,5)** para fechar a `Média Anual` em número inteiro (fração `≥ 0,5` arredonda para cima; `< 0,5` arredonda para baixo), mantendo as médias bimestrais em decimal.
 3. **Casos Especiais de Preenchimento**:
    - `-` (Traço): Indica avaliação ainda não lançada ou componente sem registro no bimestre.
    - `TR. EXP.`: Aluno com transferência expedida.
@@ -230,7 +234,12 @@ Toda a infraestrutura de notas e dados escolares que alimentam os boletins segue
 
 ### Para emitir o Boletim Anual Consolidado:
 1. Na mesma tela de Relatórios, localize o card destacado **"Boletim Anual Consolidado"** (borda verde).
-2. Marque a opção **"Indicar alunos transferidos (TR. REC / EXP)"** para que o documento aponte claramente os históricos de movimentação.
+2. Defina as opções desejadas para PDF e Excel:
+   - **Exibir coluna de R.A. do aluno** (inclui ou oculta o RA).
+   - **Exibir coluna de Situação (Aprovado / Retido)** (inclui ou oculta a coluna de situação final).
+   - **Arredondar Média Anual para inteiro (≥ 0,5)** (opcionalmente arredonda a `Média Anual` para inteiro, mantendo `0,0` por padrão).
+   - **Incluir categorias trabalhadas após as notas** (anexa as categorias do último bimestre que possuir notas disponíveis).
+   - **Indicar alunos transferidos (TR. REC / EXP)** (aponta os históricos de movimentação).
 3. Clique em **"PDF"** ou **"XLSX"**. O sistema compilará os 4 bimestres automaticamente em poucos segundos.
 
 ---

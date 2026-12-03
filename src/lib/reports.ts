@@ -3,14 +3,17 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
 import { get, ref, rtdb, dc, carregarMinhasTurmas, carregarEscolas, verificarIsAdmin, getCurrentAuthUid, lerNotasDoPerfil } from './firebase';
-import { ClassRoom, DEFAULT_SUBJECTS, SubjectItem, sortSubjectsByOrder } from '../types';
+import { ClassRoom } from '../types';
 import { isSkillApplicableToYear, formatSkillYearsLabel } from './bnccHelper';
 import {
   exportToExcelJS,
   exportMultiBlockToExcelJS,
   ExcelColumnDef,
-  CustomTableBlock
+  CustomTableBlock,
+  getCurricularSubjects,
+  getSubjectName
 } from './excelExport';
+export { getCurricularSubjects, getSubjectName };
 
 export function formatDate(dateString?: string): string {
   if (!dateString) return '';
@@ -132,51 +135,7 @@ export function isStudentEnrolledOnDate(student: any, date: string): { enrolled:
   return { enrolled: true };
 }
 
-let _cachedCurricularSubjects: SubjectItem[] | null = null;
-let _cachedSubjectsTime = 0;
-
-export async function getCurricularSubjects(): Promise<SubjectItem[]> {
-  const now = Date.now();
-  if (_cachedCurricularSubjects && now - _cachedSubjectsTime < 10000) {
-    return _cachedCurricularSubjects;
-  }
-  try {
-    const snap = await get(ref(rtdb, 'diario-classe/disciplinas'));
-    if (snap.exists()) {
-      const val = snap.val() || {};
-      const list: SubjectItem[] = Object.keys(val).map((k) => {
-        const item = val[k];
-        return typeof item === 'object' && item !== null
-          ? {
-              id: item.id || k,
-              name: item.name || k,
-              shortName: item.shortName || item.name || k,
-              category: item.category === 'diversificada' ? 'diversificada' : 'regente',
-              order: typeof item.order === 'number' && !isNaN(item.order) ? item.order : undefined
-            }
-          : { id: k, name: String(item), shortName: String(item), category: 'regente' };
-      });
-      _cachedCurricularSubjects = sortSubjectsByOrder(list);
-      _cachedSubjectsTime = now;
-      return _cachedCurricularSubjects;
-    }
-  } catch (e) {
-    console.warn('Erro ao carregar disciplinas ordenadas no relatório:', e);
-  }
-  _cachedCurricularSubjects = sortSubjectsByOrder([...DEFAULT_SUBJECTS]);
-  _cachedSubjectsTime = now;
-  return _cachedCurricularSubjects;
-}
-
-export function getSubjectName(subId?: string): string {
-  if (!subId || subId === 'todas') return 'Todas as Matérias';
-  if (_cachedCurricularSubjects) {
-    const found = _cachedCurricularSubjects.find((s) => s.id === subId);
-    if (found) return found.name;
-  }
-  const foundDef = DEFAULT_SUBJECTS.find((s) => s.id === subId);
-  return foundDef ? foundDef.name : subId;
-}
+// Utilitários de disciplinas (`getCurricularSubjects`, `getSubjectName`) importados e reexportados de `./excelExport`.
 
 export function addPDFHeader(
   doc: jsPDF,
@@ -252,6 +211,52 @@ export function createFormattedWorksheet(
   return ws;
 }
 
+async function getWorkedCategoriesText(
+  classId: string,
+  bimester: string,
+  currentYear: string,
+  subject = 'todas'
+): Promise<string | null> {
+  try {
+    const plansSnap = await get(ref(rtdb, dc('planos-aula')));
+    const catSnap = await get(ref(rtdb, 'diario-classe/categorias'));
+    const catVal = catSnap.val() || {};
+    const catMap: Record<string, string> = {};
+    Object.keys(catVal).forEach((k) => {
+      catMap[k] = catVal[k].name;
+    });
+
+    const plansVal = plansSnap.val() || {};
+    const categoryNamesSet = new Set<string>();
+    const isAllSubjects = subject === 'todas';
+
+    Object.keys(plansVal).forEach((k) => {
+      const p = plansVal[k];
+      if (
+        p.classId === classId &&
+        String(p.bimester) === String(bimester) &&
+        (!p.anoLetivo || p.anoLetivo === currentYear)
+      ) {
+        if (!isAllSubjects && p.subject && p.subject !== subject) {
+          return;
+        }
+
+        if (p.categoryId && catMap[p.categoryId]) {
+          categoryNamesSet.add(catMap[p.categoryId]);
+        } else if (p.category) {
+          categoryNamesSet.add(p.category);
+        }
+      }
+    });
+
+    const categoryList = Array.from(categoryNamesSet);
+    return categoryList.length > 0 ? categoryList.join('; ') : null;
+  } catch (e) {
+    console.error('Erro ao buscar categorias trabalhadas para o relatório:', e);
+    return null;
+  }
+}
+
 // ----------------------------------------------------
 // TAB 1: DESEMPENHO & NOTAS (COM SUPORTE A MATÉRIAS)
 // ----------------------------------------------------
@@ -267,6 +272,7 @@ export async function generateBimesterReport(
   includeContent = false,
   showRA = true
 ) {
+  await getCurricularSubjects();
   const isAllSubjects = subject === 'todas';
   const doc = new jsPDF(isAllSubjects ? 'landscape' : 'portrait');
   const title = `BOLETIM ESCOLAR - ${bimester}º BIMESTRE${!isAllSubjects ? ` (${getSubjectName(subject).toUpperCase()})` : ''}`;
@@ -438,39 +444,8 @@ export async function generateBimesterReport(
   // Se solicitado, incluir a lista das categorias trabalhadas após as notas
   if (includeContent) {
     try {
-      const plansSnap = await get(ref(rtdb, dc('planos-aula')));
-      const catSnap = await get(ref(rtdb, 'diario-classe/categorias'));
-      const catVal = catSnap.val() || {};
-      const catMap: Record<string, string> = {};
-      Object.keys(catVal).forEach((k) => {
-        catMap[k] = catVal[k].name;
-      });
-
-      const plansVal = plansSnap.val() || {};
-      const categoryNamesSet = new Set<string>();
-
-      Object.keys(plansVal).forEach((k) => {
-        const p = plansVal[k];
-        if (
-          p.classId === classId &&
-          String(p.bimester) === String(bimester) &&
-          (!p.anoLetivo || p.anoLetivo === currentYear)
-        ) {
-          if (!isAllSubjects && p.subject && p.subject !== subject) {
-            return;
-          }
-
-          if (p.categoryId && catMap[p.categoryId]) {
-            categoryNamesSet.add(catMap[p.categoryId]);
-          } else if (p.category) {
-            categoryNamesSet.add(p.category);
-          }
-        }
-      });
-
-      const categoryList = Array.from(categoryNamesSet);
-      if (categoryList.length > 0) {
-        const joinedCategories = categoryList.join('; ');
+      const joinedCategories = await getWorkedCategoriesText(classId, bimester, currentYear, subject);
+      if (joinedCategories) {
         const finalY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 6 : 200;
         doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
@@ -506,6 +481,7 @@ export async function generateBimesterReportXLSX(
   includeContent = false,
   showRA = true
 ) {
+  await getCurricularSubjects();
   const snap = await get(ref(rtdb, `diario-classe/turmas/${classId}/alunos`));
   const notasSnap = await lerNotasDoPerfil();
 
@@ -639,39 +615,9 @@ export async function generateBimesterReportXLSX(
 
   if (includeContent) {
     try {
-      const plansSnap = await get(ref(rtdb, dc('planos-aula')));
-      const catSnap = await get(ref(rtdb, 'diario-classe/categorias'));
-      const catVal = catSnap.val() || {};
-      const catMap: Record<string, string> = {};
-      Object.keys(catVal).forEach((k) => {
-        catMap[k] = catVal[k].name;
-      });
-
-      const plansVal = plansSnap.val() || {};
-      const categoryNamesSet = new Set<string>();
-
-      Object.keys(plansVal).forEach((k) => {
-        const p = plansVal[k];
-        if (
-          p.classId === classId &&
-          String(p.bimester) === String(bimester) &&
-          (!p.anoLetivo || p.anoLetivo === currentYear)
-        ) {
-          if (!isAllSubjects && p.subject && p.subject !== subject) {
-            return;
-          }
-
-          if (p.categoryId && catMap[p.categoryId]) {
-            categoryNamesSet.add(catMap[p.categoryId]);
-          } else if (p.category) {
-            categoryNamesSet.add(p.category);
-          }
-        }
-      });
-
-      const categoryList = Array.from(categoryNamesSet);
-      if (categoryList.length > 0) {
-        footerNotes = [categoryList.join('; ')];
+      const joinedCategories = await getWorkedCategoriesText(classId, bimester, currentYear, subject);
+      if (joinedCategories) {
+        footerNotes = [joinedCategories];
       }
     } catch (e) {
       console.error('Erro ao incluir categorias no relatório XLSX:', e);
@@ -693,6 +639,32 @@ export async function generateBimesterReportXLSX(
   });
 }
 
+function computeAnnualSituation(
+  student: any,
+  bimestersWithGrades: Set<number>,
+  count: number,
+  finalAvgNum: number | null
+): string {
+  if (student.status === 'expedida') return 'TR. EXP.';
+
+  const inDate = student.transferInDate || (student.status === 'recebida' ? student.transferDate : '');
+  const isTransferIn = student.status === 'recebida' || Boolean(inDate);
+  const firstGradedBimester = [1, 2, 3, 4].find((b) => bimestersWithGrades.has(b)) ?? 5;
+  const allMissingPreEnrollment =
+    isTransferIn &&
+    count > 0 &&
+    bimestersWithGrades.has(4) &&
+    [1, 2, 3, 4].every((b) => {
+      if (bimestersWithGrades.has(b)) return true;
+      return inDate ? isStudentTransferredInAfterBimester(student, b) : b < firstGradedBimester;
+    });
+
+  if (count === 4 || allMissingPreEnrollment) {
+    return finalAvgNum !== null && finalAvgNum >= 5.0 ? 'Aprovado' : 'Retido';
+  }
+  return 'Em Curso';
+}
+
 // 1.2 Boletim Anual PDF
 export async function generateAnnualReport(
   classId: string,
@@ -700,8 +672,13 @@ export async function generateAnnualReport(
   teacher: string,
   currentYear: string,
   showTransfer = true,
-  subject = 'todas'
+  subject = 'todas',
+  includeContent = false,
+  showRA = true,
+  showSituacao = true,
+  roundAnnualAvg = false
 ) {
+  await getCurricularSubjects();
   const doc = new jsPDF();
   const startY = addPDFHeader(
     doc,
@@ -724,6 +701,8 @@ export async function generateAnnualReport(
     .filter((s) => !s.anoLetivo || s.anoLetivo === currentYear)
     .sort((a, b) => (a.number || 0) - (b.number || 0));
 
+  let lastAvailableBimester = 0;
+
   sortedStudents.forEach((student: any) => {
     let studentName = student.name;
     const isExpedido = student.status === 'expedida';
@@ -731,9 +710,13 @@ export async function generateAnnualReport(
       studentName += formatStudentTransferTag(student, true);
     }
 
-    const row: any[] = [student.number, studentName, student.ra];
+    const row: any[] = [student.number, studentName];
+    if (showRA) {
+      row.push(student.ra || '-');
+    }
     let total = 0;
     let count = 0;
+    const bimestersWithGrades = new Set<number>();
 
     for (let b = 1; b <= 4; b++) {
       let nota = '-';
@@ -786,10 +769,14 @@ export async function generateAnnualReport(
         }
 
         if (bCnt > 0) {
+          if (b > lastAvailableBimester) {
+            lastAvailableBimester = b;
+          }
           const bAvg = bSum / bCnt;
           nota = bAvg.toFixed(1);
           total += bAvg;
           count++;
+          bimestersWithGrades.add(b);
         }
       }
 
@@ -799,34 +786,112 @@ export async function generateAnnualReport(
       row.push(nota);
     }
 
+    const rawAvg = count > 0 ? total / count : null;
+    const finalAvgNum =
+      rawAvg !== null
+        ? roundAnnualAvg
+          ? Math.round(Number(rawAvg.toFixed(4)))
+          : parseFloat(rawAvg.toFixed(1))
+        : null;
     if (isExpedido) {
       row.push('TR. EXP.');
     } else {
-      row.push(count > 0 ? (total / count).toFixed(1) : '-');
+      row.push(finalAvgNum !== null ? (roundAnnualAvg ? String(finalAvgNum) : finalAvgNum.toFixed(1)) : '-');
+    }
+
+    if (showSituacao) {
+      row.push(computeAnnualSituation(student, bimestersWithGrades, count, finalAvgNum));
     }
     tableData.push(row);
   });
+
+  const head = [
+    'Nº',
+    'Aluno',
+    ...(showRA ? ['RA'] : []),
+    '1º',
+    '2º',
+    '3º',
+    '4º',
+    'Média Anual',
+    ...(showSituacao ? ['Situação'] : [])
+  ];
+  const emptyRow = [
+    '-',
+    'Nenhum aluno cadastrado na turma.',
+    ...(showRA ? ['-'] : []),
+    '-',
+    '-',
+    '-',
+    '-',
+    '-',
+    ...(showSituacao ? ['-'] : [])
+  ];
+
+  const raWidth = showRA ? 22 : 0;
+  const sitWidth = showSituacao ? 22 : 0;
+  const studentWidth = 182 - 9 - raWidth - 4 * 15 - 17 - sitWidth;
+
+  const columnStyles: Record<number, any> = {
+    0: { cellWidth: 9, halign: 'center' },
+    1: { cellWidth: studentWidth, halign: 'left' }
+  };
+  let colIdx = 2;
+  if (showRA) {
+    columnStyles[colIdx] = { cellWidth: 22, halign: 'center' };
+    colIdx++;
+  }
+  columnStyles[colIdx++] = { cellWidth: 15, halign: 'center' };
+  columnStyles[colIdx++] = { cellWidth: 15, halign: 'center' };
+  columnStyles[colIdx++] = { cellWidth: 15, halign: 'center' };
+  columnStyles[colIdx++] = { cellWidth: 15, halign: 'center' };
+  columnStyles[colIdx++] = { cellWidth: 17, halign: 'center' };
+  if (showSituacao) {
+    columnStyles[colIdx] = { cellWidth: 22, halign: 'center' };
+  }
 
   autoTable(doc, {
     startY,
     margin: { left: 14, right: 14 },
     tableWidth: 182,
-    head: [['Nº', 'Aluno', 'RA', '1º', '2º', '3º', '4º', 'Média Anual']],
-    body: tableData.length > 0 ? tableData : [['-', 'Nenhum aluno cadastrado na turma.', '-', '-', '-', '-', '-', '-']],
+    head: [head],
+    body: tableData.length > 0 ? tableData : [emptyRow],
     theme: 'grid',
-    styles: { fontSize: 8.5, cellPadding: 2, valign: 'middle' },
+    styles: { fontSize: showRA && showSituacao ? 8 : 8.5, cellPadding: 2, valign: 'middle' },
     headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
-    columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 64, halign: 'left' },
-      2: { cellWidth: 24, halign: 'center' },
-      3: { cellWidth: 16, halign: 'center' },
-      4: { cellWidth: 16, halign: 'center' },
-      5: { cellWidth: 16, halign: 'center' },
-      6: { cellWidth: 16, halign: 'center' },
-      7: { cellWidth: 20, halign: 'center' }
-    }
+    columnStyles
   });
+
+  // Se solicitado, incluir as categorias trabalhadas no último bimestre das notas disponíveis
+  if (includeContent && lastAvailableBimester > 0) {
+    try {
+      const joinedCategories = await getWorkedCategoriesText(
+        classId,
+        String(lastAvailableBimester),
+        currentYear,
+        subject
+      );
+      if (joinedCategories) {
+        const finalY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 6 : 200;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(30, 41, 59);
+
+        const marginX = 14;
+        const maxTextWidth = 210 - marginX * 2;
+        const splitText = doc.splitTextToSize(joinedCategories, maxTextWidth);
+
+        if (finalY + splitText.length * 4.5 > 275) {
+          doc.addPage();
+          doc.text(splitText, marginX, 20);
+        } else {
+          doc.text(splitText, marginX, finalY);
+        }
+      }
+    } catch (e) {
+      console.error('Erro ao incluir categorias no boletim anual PDF:', e);
+    }
+  }
 
   doc.save(`boletim_anual_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
@@ -838,8 +903,13 @@ export async function generateAnnualReportXLSX(
   currentYear: string,
   showTransfer = true,
   subject = 'todas',
-  teacher?: string
+  teacher?: string,
+  includeContent = false,
+  showRA = true,
+  showSituacao = true,
+  roundAnnualAvg = false
 ) {
+  await getCurricularSubjects();
   const snap = await get(ref(rtdb, `diario-classe/turmas/${classId}/alunos`));
   const notasSnap = await lerNotasDoPerfil();
 
@@ -849,13 +919,13 @@ export async function generateAnnualReportXLSX(
   const columns: ExcelColumnDef[] = [
     { header: 'Nº', key: 'number', width: 8, align: 'center' },
     { header: 'Aluno', key: 'name', width: 38 },
-    { header: 'RA', key: 'ra', width: 16, align: 'center' },
+    ...(showRA ? [{ header: 'RA', key: 'ra', width: 16, align: 'center' as const }] : []),
     { header: '1º Bim', key: 'b1', width: 12, align: 'center', numFmt: '0.0' },
     { header: '2º Bim', key: 'b2', width: 12, align: 'center', numFmt: '0.0' },
     { header: '3º Bim', key: 'b3', width: 12, align: 'center', numFmt: '0.0' },
     { header: '4º Bim', key: 'b4', width: 12, align: 'center', numFmt: '0.0' },
-    { header: 'Média Anual', key: 'media', width: 14, align: 'center', numFmt: '0.0' },
-    { header: 'Situação', key: 'situacao', width: 16, align: 'center' }
+    { header: 'Média Anual', key: 'media', width: 14, align: 'center', numFmt: roundAnnualAvg ? '0' : '0.0' },
+    ...(showSituacao ? [{ header: 'Situação', key: 'situacao', width: 16, align: 'center' as const }] : [])
   ];
 
   const studentsVal = snap.val() || {};
@@ -867,6 +937,7 @@ export async function generateAnnualReportXLSX(
     .sort((a, b) => (a.number || 0) - (b.number || 0));
 
   const rows: any[] = [];
+  let lastAvailableBimester = 0;
 
   sortedStudents.forEach((student: any) => {
     let studentName = student.name;
@@ -877,11 +948,14 @@ export async function generateAnnualReportXLSX(
 
     const rowObj: any = {
       number: student.number,
-      name: studentName,
-      ra: student.ra || '-'
+      name: studentName
     };
+    if (showRA) {
+      rowObj.ra = student.ra || '-';
+    }
     let total = 0;
     let count = 0;
+    const bimestersWithGrades = new Set<number>();
 
     for (let b = 1; b <= 4; b++) {
       let notaVal: any = '-';
@@ -934,10 +1008,14 @@ export async function generateAnnualReportXLSX(
         }
 
         if (bCnt > 0) {
+          if (b > lastAvailableBimester) {
+            lastAvailableBimester = b;
+          }
           const avg = bSum / bCnt;
           notaVal = parseFloat(avg.toFixed(1));
           total += avg;
           count++;
+          bimestersWithGrades.add(b);
         }
       }
 
@@ -947,17 +1025,37 @@ export async function generateAnnualReportXLSX(
       rowObj[`b${b}`] = notaVal;
     }
 
-    const finalAvg = count > 0 ? parseFloat((total / count).toFixed(1)) : '-';
-    rowObj.media = finalAvg;
+    const rawAvg = count > 0 ? total / count : null;
+    const finalAvgNum =
+      rawAvg !== null
+        ? roundAnnualAvg
+          ? Math.round(Number(rawAvg.toFixed(4)))
+          : parseFloat(rawAvg.toFixed(1))
+        : null;
+    rowObj.media = finalAvgNum !== null ? finalAvgNum : '-';
 
-    let situacao = 'Em Curso';
-    if (isExpedido) situacao = 'TR. EXP.';
-    else if (count === 4) {
-      situacao = typeof finalAvg === 'number' && finalAvg >= 5.0 ? 'Aprovado' : 'Retido';
+    if (showSituacao) {
+      rowObj.situacao = computeAnnualSituation(student, bimestersWithGrades, count, finalAvgNum);
     }
-    rowObj.situacao = situacao;
     rows.push(rowObj);
   });
+
+  let footerNotes: string[] | undefined = undefined;
+  if (includeContent && lastAvailableBimester > 0) {
+    try {
+      const joinedCategories = await getWorkedCategoriesText(
+        classId,
+        String(lastAvailableBimester),
+        currentYear,
+        subject
+      );
+      if (joinedCategories) {
+        footerNotes = [joinedCategories];
+      }
+    } catch (e) {
+      console.error('Erro ao incluir categorias no boletim anual XLSX:', e);
+    }
+  }
 
   await exportToExcelJS({
     title,
@@ -969,6 +1067,7 @@ export async function generateAnnualReportXLSX(
     columns,
     rows,
     emptyMessage: 'Nenhum aluno cadastrado na turma.',
+    footerNotes,
     filename: `boletim_anual_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.xlsx`
   });
 }
@@ -982,6 +1081,7 @@ export async function generateClassPerformanceReport(
   currentYear: string,
   subject = 'todas'
 ) {
+  await getCurricularSubjects();
   const doc = new jsPDF();
   const startY = addPDFHeader(doc, `RELATÓRIO DE DESEMPENHO DA TURMA - ${bimester}º BIMESTRE`, turma, teacher, currentYear, subject);
 
@@ -4200,6 +4300,7 @@ export async function generateTransfersReportXLSX(classId: string | null, curren
 // ----------------------------------------------------
 
 export async function generateLessonPlanReport(classId: string, bimester: string, turma: ClassRoom, teacher: string, currentYear: string) {
+  await getCurricularSubjects();
   const doc = new jsPDF('landscape');
   const startY = addPDFHeader(doc, `DIÁRIO DE CONTEÚDO E AULAS MINISTRADAS - ${bimester}º BIMESTRE`, turma, teacher, currentYear);
 
@@ -4260,6 +4361,7 @@ export async function generateLessonPlanReportXLSX(
   currentYear: string,
   teacher?: string
 ) {
+  await getCurricularSubjects();
   const plansSnap = await get(ref(rtdb, dc('planos-aula')));
   const bnccSnap = await get(ref(rtdb, 'diario-classe/bncc'));
   const catSnap = await get(ref(rtdb, 'diario-classe/categorias'));
@@ -4688,6 +4790,7 @@ export async function generateBNCCCoverageReportXLSX(
 }
 
 export async function generateLessonsPeriodReport(classId: string, bimester: string, turma: ClassRoom, teacher: string, currentYear: string) {
+  await getCurricularSubjects();
   const doc = new jsPDF();
   const startY = addPDFHeader(doc, `CARGA HORÁRIA E AULAS MINISTRADAS - ${bimester}º BIMESTRE`, turma, teacher, currentYear);
 
@@ -4724,6 +4827,7 @@ export async function generateLessonsPeriodReportXLSX(
   currentYear: string,
   teacher?: string
 ) {
+  await getCurricularSubjects();
   const plansSnap = await get(ref(rtdb, dc('planos-aula')));
   const plansVal = plansSnap.val() || {};
 

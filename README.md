@@ -15,7 +15,7 @@ Sistema completo para professores, bibliotecários e administradores escolares g
   - **Boletim por Bimestre**: Emissão de notas individuais por estudante no 1º, 2º, 3º ou 4º bimestre em visão geral multi-disciplinar (formato paisagem) ou por componente específico (formato retrato).
   - **Ordem Curricular Personalizável (1, 2, 3...)**: Definição da ordem numérica exata de apresentação das matérias nos boletins do Ensino Fundamental I com atalho para a sequência padrão da BNCC (1º Língua Portuguesa a 10º Computação).
   - **Customizações Oficiais**: Opções de exibição de R.A. do aluno e anexo detalhado das habilidades e conteúdos da BNCC trabalhados no ciclo.
-  - **Boletim Anual Consolidado**: Compilação automática dos 4 bimestres, cálculo da média anual e tratamento de estudantes transferidos (`TR. EXP.` / `TR. REC.`).
+  - **Boletim Anual Consolidado**: Compilação automática dos 4 bimestres, cálculo proporcional da média anual, fechamento normativo da situação final (`Aprovado`/`Retido`) inclusive para transferências recebidas (`TR. REC.`) cursadas até o 4º bimestre sem notas anteriores, tratamento de `TR. EXP.` e checkboxes opcionais (PDF e Excel) para exibir a coluna de **R.A. do aluno**, a coluna de **Situação (Aprovado / Retido)**, **arredondar a Média Anual para inteiro (≥ 0,5)** e incluir após as notas as **categorias trabalhadas no último bimestre com notas disponíveis**.
   - **Ficha Individual do Aluno**: Visão 360º com notas, faltas, ocorrências e leituras da biblioteca em documento único.
   - **Formatos Duplos**: Exportação com 1 clique para PDF diagramado para impressão/assinatura ou planilhas Excel (.xlsx) prontas para análise da secretaria escolar.
 - **Planos de Aula & BNCC**:

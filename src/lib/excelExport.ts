@@ -1,5 +1,68 @@
 import ExcelJS from 'exceljs';
-import { ClassRoom, DEFAULT_SUBJECTS } from '../types';
+import { ClassRoom, DEFAULT_SUBJECTS, SubjectItem, sortSubjectsByOrder } from '../types';
+import { get, ref, rtdb } from './firebase';
+
+let _cachedCurricularSubjects: SubjectItem[] | null = null;
+let _cachedSubjectsTime = 0;
+
+export async function getCurricularSubjects(): Promise<SubjectItem[]> {
+  const now = Date.now();
+  if (_cachedCurricularSubjects && now - _cachedSubjectsTime < 10000) {
+    return _cachedCurricularSubjects;
+  }
+  try {
+    const snap = await get(ref(rtdb, 'diario-classe/disciplinas'));
+    if (snap.exists()) {
+      const val = snap.val() || {};
+      const list: SubjectItem[] = Object.keys(val).map((k) => {
+        const item = val[k];
+        return typeof item === 'object' && item !== null
+          ? {
+              id: item.id || k,
+              name: item.name || k,
+              shortName: item.shortName || item.name || k,
+              category: item.category === 'diversificada' ? 'diversificada' : 'regente',
+              order: typeof item.order === 'number' && !isNaN(item.order) ? item.order : undefined
+            }
+          : { id: k, name: String(item), shortName: String(item), category: 'regente' };
+      });
+      _cachedCurricularSubjects = sortSubjectsByOrder(list);
+      _cachedSubjectsTime = now;
+      return _cachedCurricularSubjects;
+    }
+  } catch (e) {
+    console.warn('Erro ao carregar disciplinas ordenadas no relatório:', e);
+  }
+  _cachedCurricularSubjects = sortSubjectsByOrder([...DEFAULT_SUBJECTS]);
+  _cachedSubjectsTime = now;
+  return _cachedCurricularSubjects;
+}
+
+export function getSubjectName(subId?: string): string {
+  if (!subId || subId === 'todas') return 'Todas as Matérias';
+  const subNorm = subId.trim().toLowerCase();
+  const list = _cachedCurricularSubjects || DEFAULT_SUBJECTS;
+  const exact = list.find((s) => s.id === subId);
+  if (exact) return exact.name;
+  const caseInsensitive = list.find(
+    (s) => s.id.toLowerCase() === subNorm || s.name.toLowerCase() === subNorm
+  );
+  if (caseInsensitive) return caseInsensitive.name;
+
+  if (_cachedCurricularSubjects) {
+    const defExact = DEFAULT_SUBJECTS.find(
+      (s) => s.id === subId || s.id.toLowerCase() === subNorm || s.name.toLowerCase() === subNorm
+    );
+    if (defExact) return defExact.name;
+  }
+  return subId;
+}
+
+export async function resolveSubjectName(subId?: string): Promise<string> {
+  if (!subId || subId === 'todas') return 'Todas as Matérias';
+  await getCurricularSubjects();
+  return getSubjectName(subId);
+}
 
 export interface ExcelColumnDef {
   header: string;
@@ -101,8 +164,8 @@ export async function exportToExcelJS(options: ExcelReportOptions) {
 
   let subName = '';
   if (subject && subject !== 'todas') {
-    const found = DEFAULT_SUBJECTS.find((s) => s.id === subject);
-    subName = found ? `   |   Disciplina: ${found.name}` : `   |   Disciplina: ${subject}`;
+    const resolvedName = await resolveSubjectName(subject);
+    subName = `   |   Disciplina: ${resolvedName}`;
   }
   const profStr = `Professor(a): ${teacher || 'Não informado'}   |   Ano Letivo: ${year || ''}${subName}`;
   applyHeaderMetadataStyle(
@@ -353,8 +416,8 @@ export async function exportMultiBlockToExcelJS(options: ExcelMultiBlockReportOp
 
   let subName = '';
   if (subject && subject !== 'todas') {
-    const found = DEFAULT_SUBJECTS.find((s) => s.id === subject);
-    subName = found ? `   |   Disciplina: ${found.name}` : `   |   Disciplina: ${subject}`;
+    const resolvedName = await resolveSubjectName(subject);
+    subName = `   |   Disciplina: ${resolvedName}`;
   }
   const profStr = `Professor(a): ${teacher || 'Não informado'}   |   Ano Letivo: ${year || ''}${subName}`;
   applyHeaderMetadataStyle(

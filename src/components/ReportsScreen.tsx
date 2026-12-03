@@ -97,6 +97,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [students, setStudents] = useState<{ id: string; val: Student }[]>([]);
   const [showTransferAnnual, setShowTransferAnnual] = useState(true);
+  const [showRAAnnual, setShowRAAnnual] = useState(true);
+  const [showSituacaoAnnual, setShowSituacaoAnnual] = useState(true);
+  const [roundAnnualAvg, setRoundAnnualAvg] = useState(false);
+  const [showLessonContentAnnual, setShowLessonContentAnnual] = useState(false);
   const [showLessonContentBimester, setShowLessonContentBimester] = useState(false);
   const [showRABimester, setShowRABimester] = useState(true);
   const [showRAAttendance, setShowRAAttendance] = useState(true);
@@ -641,22 +645,71 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               <p className="text-xs text-slate-500 leading-relaxed mb-3">
                 Notas do 1º ao 4º bimestre com fórmulas automáticas de média anual
               </p>
-              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={showTransferAnnual}
-                  onChange={(e) => setShowTransferAnnual(e.target.checked)}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
-                />
-                <span>Indicar alunos transferidos (TR. REC / EXP)</span>
-              </label>
+              <div className="space-y-2 mb-3">
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showRAAnnual}
+                    onChange={(e) => setShowRAAnnual(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Exibir coluna de R.A. do aluno</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showSituacaoAnnual}
+                    onChange={(e) => setShowSituacaoAnnual(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Exibir coluna de Situação (Aprovado / Retido)</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={roundAnnualAvg}
+                    onChange={(e) => setRoundAnnualAvg(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Arredondar Média Anual para inteiro (≥ 0,5)</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showLessonContentAnnual}
+                    onChange={(e) => setShowLessonContentAnnual(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Incluir categorias trabalhadas após as notas</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showTransferAnnual}
+                    onChange={(e) => setShowTransferAnnual(e.target.checked)}
+                    className="rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Indicar alunos transferidos (TR. REC / EXP)</span>
+                </label>
+              </div>
             </div>
             <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
               <button
                 disabled={generating}
                 onClick={() =>
                   runReport(() =>
-                    generateAnnualReport(selectedClassId, selectedTurma!, currentTeacher, currentYear, showTransferAnnual, selectedSubject)
+                    generateAnnualReport(
+                      selectedClassId,
+                      selectedTurma!,
+                      currentTeacher,
+                      currentYear,
+                      showTransferAnnual,
+                      selectedSubject,
+                      showLessonContentAnnual,
+                      showRAAnnual,
+                      showSituacaoAnnual,
+                      roundAnnualAvg
+                    )
                   )
                 }
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs"
@@ -668,7 +721,18 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 disabled={generating}
                 onClick={() =>
                   runReport(() =>
-                    generateAnnualReportXLSX(selectedClassId, selectedTurma!, currentYear, showTransferAnnual, selectedSubject, currentTeacher)
+                    generateAnnualReportXLSX(
+                      selectedClassId,
+                      selectedTurma!,
+                      currentYear,
+                      showTransferAnnual,
+                      selectedSubject,
+                      currentTeacher,
+                      showLessonContentAnnual,
+                      showRAAnnual,
+                      showSituacaoAnnual,
+                      roundAnnualAvg
+                    )
                   )
                 }
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-colors shadow-xs"
