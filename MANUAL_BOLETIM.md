@@ -80,11 +80,11 @@ Quando o professor ou coordenador seleciona uma disciplina individual (ex: *Mate
   - `Nº`, `Aluno`, `RA` *(opcional)*, `Nota ([Nome da Disciplina])`.
 
 ### 2.3 Opções de Customização (RA e Conteúdos/Habilidades BNCC)
-No card de emissão na aba **Desempenho & Notas**, o operador dispõe de duas opções modulares:
+Na faixa **Opções dos Boletins (PDF e XLSX)** — grupo **Comuns (Bimestre e Anual)** — acima dos cards na aba **Desempenho & Notas**, o operador dispõe de duas opções compartilhadas entre o Boletim por Bimestre e o Boletim Anual:
 1. **☑ Exibir coluna de R.A. do aluno**:
    - Insere o Registro Acadêmico/Escolar oficial ao lado do nome do estudante.
-2. **☑ Incluir categorias trabalhadas após as notas**:
-   - Anexa ao final do boletim a relação de planos de aula e habilidades da BNCC trabalhadas na turma durante aquele bimestre específico, justificando formalmente as competências avaliadas.
+2. **☐ Incluir categorias trabalhadas após as notas**:
+   - Anexa ao final do boletim a relação de categorias trabalhadas nos planos de aula durante aquele bimestre específico.
 
 ### 2.4 Exportação em PDF Oficial e Planilha Excel (.xlsx)
 - **Botão PDF**: Gera o arquivo `Boletim_[Turma]_[Bimestre]Bimestre.pdf` com cabeçalho oficial contendo:
@@ -114,9 +114,9 @@ $$\text{Média Anual} = \frac{\sum_{b=1}^{N} \text{Média do Bimestre } b}{N}$$
 - Estudantes com notas ausentes em um bimestre específico por motivo de matrícula tardia têm a média calculada proporcionalmente aos períodos letivos cursados.
 
 ### 3.3 Customizações e Gestão de Transferências (RA, Situação, Arredondamento, Categorias e TR. REC / TR. EXP)
-O card **Boletim Anual Consolidado** oferece cinco caixas de seleção independentes para PDF e Excel (`.xlsx`):
-- **☑ Exibir coluna de R.A. do aluno**: Inclui ou oculta a coluna `RA` no documento (no PDF, ao desmarcar, a coluna do nome do aluno se expande automaticamente).
-- **☑ Exibir coluna de Situação (Aprovado / Retido)**: Inclui ou oculta a coluna `Situação` (`Aprovado`, `Retido`, `Em Curso` ou `TR. EXP.`) tanto no PDF quanto no Excel.
+Na faixa **Opções dos Boletins (PDF e XLSX)** acima dos cards, cinco caixas de seleção independentes controlam PDF e Excel (`.xlsx`), divididas entre **Comuns (Bimestre e Anual)** e **Apenas Boletim Anual**:
+- **☑ Exibir coluna de R.A. do aluno** *(Comum)*: Inclui ou oculta a coluna `RA` no documento (no PDF, ao desmarcar, a coluna do nome do aluno se expande automaticamente).
+- **☑ Coluna de Situação (Aprovado / Retido)** *(Anual)*: Inclui ou oculta a coluna `Situação` (`Aprovado`, `Retido`, `Em Curso` ou `TR. EXP.`) tanto no PDF quanto no Excel.
 - **☐ Arredondar Média Anual para inteiro (≥ 0,5)**: Quando desmarcado (padrão), a `Média Anual` é exibida com 1 casa decimal (`0.0`). Quando marcado, arredonda apenas a `Média Anual` para o número inteiro mais próximo adotando o corte em `0,5` (frações `≥ 0,5` sobem para o próximo inteiro — ex.: `7,5 ➔ 8` — e frações `< 0,5` descem — ex.: `7,3 ➔ 7`), mantendo as notas bimestrais (`1º` ao `4º`) em decimal e avaliando a `Situação` sobre a média arredondada.
 - **☐ Incluir categorias trabalhadas após as notas**: Anexa ao final do boletim (PDF e Excel) as categorias pedagógicas trabalhadas nos planos de aula referentes ao **último bimestre com notas disponíveis** para a turma e componente selecionados.
 - **☑ Indicar alunos transferidos (TR. REC / EXP)**:
@@ -273,7 +273,7 @@ Na aba **Frequência** da tela de Relatórios (`CheckSquare`), estão disponíve
   7. **Status** *(opcional)*: `CRÍTICO` (ausência $> 25\%$), `NORMAL` ou `TR. EXP.`.
 
 ### 8.3 Customizações (RA, % Ausência, Status e Transferências de Saída)
-Ambos os relatórios contam com caixas de seleção independentes na interface:
+Na faixa **Opções: Frequência Bimestral e Ranking de Faltas (PDF e XLSX)** no topo da aba **Frequência**, ambos os relatórios compartilham quatro caixas de seleção unificadas (os demais cards da aba ignoram essas opções):
 - **☑ Exibir coluna de R.A.**: Inclui ou oculta o Registro Acadêmico.
 - **☑ Exibir % de Ausência**: Inclui ou oculta a coluna de percentual de faltas.
 - **☑ Exibir Situação / Status**: Inclui ou oculta o status escolar do estudante.

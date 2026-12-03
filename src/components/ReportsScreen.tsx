@@ -66,7 +66,8 @@ import {
   ArrowDownNarrowWide,
   Eye,
   X,
-  Filter
+  Filter,
+  SlidersHorizontal
 } from 'lucide-react';
 import { StudentEvolutionChartModal } from './StudentEvolutionChartModal';
 
@@ -97,20 +98,14 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [students, setStudents] = useState<{ id: string; val: Student }[]>([]);
   const [showTransferAnnual, setShowTransferAnnual] = useState(true);
-  const [showRAAnnual, setShowRAAnnual] = useState(true);
+  const [showRABoletim, setShowRABoletim] = useState(true);
   const [showSituacaoAnnual, setShowSituacaoAnnual] = useState(true);
   const [roundAnnualAvg, setRoundAnnualAvg] = useState(false);
-  const [showLessonContentAnnual, setShowLessonContentAnnual] = useState(false);
-  const [showLessonContentBimester, setShowLessonContentBimester] = useState(false);
-  const [showRABimester, setShowRABimester] = useState(true);
-  const [showRAAttendance, setShowRAAttendance] = useState(true);
-  const [showAbsencePctAttendance, setShowAbsencePctAttendance] = useState(true);
-  const [showStatusAttendance, setShowStatusAttendance] = useState(true);
-  const [includeTransfersAttendance, setIncludeTransfersAttendance] = useState(false);
-  const [showRARanking, setShowRARanking] = useState(true);
-  const [showAbsencePctRanking, setShowAbsencePctRanking] = useState(true);
-  const [showStatusRanking, setShowStatusRanking] = useState(true);
-  const [includeTransfersRanking, setIncludeTransfersRanking] = useState(false);
+  const [showLessonContentBoletim, setShowLessonContentBoletim] = useState(false);
+  const [showRAFrequencia, setShowRAFrequencia] = useState(true);
+  const [showAbsencePctFrequencia, setShowAbsencePctFrequencia] = useState(true);
+  const [showStatusFrequencia, setShowStatusFrequencia] = useState(true);
+  const [includeTransfersFrequencia, setIncludeTransfersFrequencia] = useState(false);
   const [activeTab, setActiveTab] = useState<ReportTab>('desempenho');
   const [generating, setGenerating] = useState(false);
   const [isEvolutionChartOpen, setIsEvolutionChartOpen] = useState(false);
@@ -557,7 +552,85 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
 
       {/* TAB 1: DESEMPENHO & NOTAS */}
       {activeTab === 'desempenho' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="space-y-4">
+          {/* Faixa única externa de opções dos Boletins (evita duplicação e inchaço dos cards) */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 px-5 py-3.5 shadow-xs">
+            <div className="flex items-center gap-2 text-slate-600 mb-2.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Opções dos Boletins (PDF e XLSX)
+              </span>
+            </div>
+
+            <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6 pt-2.5 border-t border-slate-100">
+              {/* Grupo 1: Comuns (Bimestre e Anual) */}
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-bold text-indigo-700">
+                  Comuns (Bimestre e Anual)
+                </span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showRABoletim}
+                      onChange={(e) => setShowRABoletim(e.target.checked)}
+                      className="rounded text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>Exibir coluna de R.A. do aluno</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showLessonContentBoletim}
+                      onChange={(e) => setShowLessonContentBoletim(e.target.checked)}
+                      className="rounded text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span>Incluir categorias trabalhadas após as notas</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="hidden lg:block w-px h-9 bg-slate-200 shrink-0" />
+
+              {/* Grupo 2: Apenas Boletim Anual */}
+              <div className="space-y-1.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                <span className="block text-[11px] font-bold text-emerald-700">
+                  Apenas Boletim Anual
+                </span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showSituacaoAnnual}
+                      onChange={(e) => setShowSituacaoAnnual(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Coluna de Situação (Aprovado / Retido)</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={roundAnnualAvg}
+                      onChange={(e) => setRoundAnnualAvg(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Arredondar Média Anual (≥ 0,5)</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={showTransferAnnual}
+                      onChange={(e) => setShowTransferAnnual(e.target.checked)}
+                      className="rounded text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span>Transferidos (TR. REC / EXP)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* 1. Boletim por Bimestre */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
             <div>
@@ -565,29 +638,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 <BarChart3 className="w-5 h-5" />
                 <h4 className="font-bold text-slate-800 text-sm">Boletim por Bimestre</h4>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed mb-3">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Notas individuais por aluno no {selectedBimester}º bimestre (Geral ou por Matéria Selecionada)
               </p>
-              <div className="space-y-2 mb-3">
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showRABimester}
-                    onChange={(e) => setShowRABimester(e.target.checked)}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span>Exibir coluna de R.A. do aluno</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showLessonContentBimester}
-                    onChange={(e) => setShowLessonContentBimester(e.target.checked)}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span>Incluir categorias trabalhadas após as notas</span>
-                </label>
-              </div>
             </div>
             <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
               <button
@@ -601,8 +654,8 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       currentTeacher,
                       currentYear,
                       selectedSubject,
-                      showLessonContentBimester,
-                      showRABimester
+                      showLessonContentBoletim,
+                      showRABoletim
                     )
                   )
                 }
@@ -622,8 +675,8 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       currentYear,
                       selectedSubject,
                       currentTeacher,
-                      showLessonContentBimester,
-                      showRABimester
+                      showLessonContentBoletim,
+                      showRABoletim
                     )
                   )
                 }
@@ -642,56 +695,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 <Award className="w-5 h-5" />
                 <h4 className="font-bold text-slate-800 text-sm">Boletim Anual Consolidado</h4>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed mb-3">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Notas do 1º ao 4º bimestre com fórmulas automáticas de média anual
               </p>
-              <div className="space-y-2 mb-3">
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showRAAnnual}
-                    onChange={(e) => setShowRAAnnual(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>Exibir coluna de R.A. do aluno</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showSituacaoAnnual}
-                    onChange={(e) => setShowSituacaoAnnual(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>Exibir coluna de Situação (Aprovado / Retido)</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={roundAnnualAvg}
-                    onChange={(e) => setRoundAnnualAvg(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>Arredondar Média Anual para inteiro (≥ 0,5)</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showLessonContentAnnual}
-                    onChange={(e) => setShowLessonContentAnnual(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>Incluir categorias trabalhadas após as notas</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showTransferAnnual}
-                    onChange={(e) => setShowTransferAnnual(e.target.checked)}
-                    className="rounded text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <span>Indicar alunos transferidos (TR. REC / EXP)</span>
-                </label>
-              </div>
             </div>
             <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
               <button
@@ -705,8 +711,8 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       currentYear,
                       showTransferAnnual,
                       selectedSubject,
-                      showLessonContentAnnual,
-                      showRAAnnual,
+                      showLessonContentBoletim,
+                      showRABoletim,
                       showSituacaoAnnual,
                       roundAnnualAvg
                     )
@@ -728,8 +734,8 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       showTransferAnnual,
                       selectedSubject,
                       currentTeacher,
-                      showLessonContentAnnual,
-                      showRAAnnual,
+                      showLessonContentBoletim,
+                      showRABoletim,
                       showSituacaoAnnual,
                       roundAnnualAvg
                     )
@@ -935,12 +941,63 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               </button>
             </div>
           </div>
+          </div>
         </div>
       )}
 
       {/* TAB 2: FREQUÊNCIA */}
       {activeTab === 'frequencia' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          {/* Faixa única externa de opções compartilhadas entre Frequência Bimestral e Ranking de Faltas */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 px-5 py-3.5 shadow-xs">
+            <div className="flex items-center gap-2 text-slate-600 mb-2.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-sky-600" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Opções: Frequência Bimestral e Ranking de Faltas (PDF e XLSX)
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2.5 border-t border-slate-100">
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showRAFrequencia}
+                  onChange={(e) => setShowRAFrequencia(e.target.checked)}
+                  className="rounded text-sky-600 focus:ring-sky-500"
+                />
+                <span>Exibir coluna de R.A.</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showAbsencePctFrequencia}
+                  onChange={(e) => setShowAbsencePctFrequencia(e.target.checked)}
+                  className="rounded text-sky-600 focus:ring-sky-500"
+                />
+                <span>Exibir % de Ausência</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showStatusFrequencia}
+                  onChange={(e) => setShowStatusFrequencia(e.target.checked)}
+                  className="rounded text-sky-600 focus:ring-sky-500"
+                />
+                <span>Exibir Situação / Status</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none font-medium">
+                <input
+                  type="checkbox"
+                  checked={includeTransfersFrequencia}
+                  onChange={(e) => setIncludeTransfersFrequencia(e.target.checked)}
+                  className="rounded text-sky-600 focus:ring-sky-500"
+                />
+                <span>Incluir Transferências de Saída</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Frequência Bimestral */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
             <div>
@@ -948,47 +1005,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 <CheckSquare className="w-5 h-5" />
                 <h4 className="font-bold text-slate-800 text-sm">Frequência Bimestral</h4>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed mb-3">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Presenças, faltas e percentual de frequência calculado de cada aluno no {selectedBimester}º bimestre
               </p>
-              <div className="space-y-2 mb-3">
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showRAAttendance}
-                    onChange={(e) => setShowRAAttendance(e.target.checked)}
-                    className="rounded text-sky-600 focus:ring-sky-500"
-                  />
-                  <span>Exibir coluna de R.A.</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showAbsencePctAttendance}
-                    onChange={(e) => setShowAbsencePctAttendance(e.target.checked)}
-                    className="rounded text-sky-600 focus:ring-sky-500"
-                  />
-                  <span>Exibir % de Ausência</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showStatusAttendance}
-                    onChange={(e) => setShowStatusAttendance(e.target.checked)}
-                    className="rounded text-sky-600 focus:ring-sky-500"
-                  />
-                  <span>Exibir Situação / Status</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none font-medium">
-                  <input
-                    type="checkbox"
-                    checked={includeTransfersAttendance}
-                    onChange={(e) => setIncludeTransfersAttendance(e.target.checked)}
-                    className="rounded text-sky-600 focus:ring-sky-500"
-                  />
-                  <span>Incluir Transferências de Saída</span>
-                </label>
-              </div>
             </div>
             <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
               <button
@@ -1001,10 +1020,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       selectedTurma!,
                       currentTeacher,
                       currentYear,
-                      showRAAttendance,
-                      showAbsencePctAttendance,
-                      showStatusAttendance,
-                      includeTransfersAttendance
+                      showRAFrequencia,
+                      showAbsencePctFrequencia,
+                      showStatusFrequencia,
+                      includeTransfersFrequencia
                     )
                   )
                 }
@@ -1023,10 +1042,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       selectedTurma!,
                       currentYear,
                       currentTeacher,
-                      showRAAttendance,
-                      showAbsencePctAttendance,
-                      showStatusAttendance,
-                      includeTransfersAttendance
+                      showRAFrequencia,
+                      showAbsencePctFrequencia,
+                      showStatusFrequencia,
+                      includeTransfersFrequencia
                     )
                   )
                 }
@@ -1045,47 +1064,9 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 <Flame className="w-5 h-5" />
                 <h4 className="font-bold text-slate-800 text-sm">Ranking de Faltas / Absenteísmo</h4>
               </div>
-              <p className="text-xs text-slate-500 leading-relaxed mb-3">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Lista ordenada com destaque para alunos que atingiram status crítico de faltas
               </p>
-              <div className="space-y-2 mb-3">
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showRARanking}
-                    onChange={(e) => setShowRARanking(e.target.checked)}
-                    className="rounded text-rose-600 focus:ring-rose-500"
-                  />
-                  <span>Exibir coluna de R.A.</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showAbsencePctRanking}
-                    onChange={(e) => setShowAbsencePctRanking(e.target.checked)}
-                    className="rounded text-rose-600 focus:ring-rose-500"
-                  />
-                  <span>Exibir % de Ausência</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showStatusRanking}
-                    onChange={(e) => setShowStatusRanking(e.target.checked)}
-                    className="rounded text-rose-600 focus:ring-rose-500"
-                  />
-                  <span>Exibir Situação / Status</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none font-medium">
-                  <input
-                    type="checkbox"
-                    checked={includeTransfersRanking}
-                    onChange={(e) => setIncludeTransfersRanking(e.target.checked)}
-                    className="rounded text-rose-600 focus:ring-rose-500"
-                  />
-                  <span>Incluir Transferências de Saída</span>
-                </label>
-              </div>
             </div>
             <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
               <button
@@ -1098,10 +1079,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       selectedTurma!,
                       currentTeacher,
                       currentYear,
-                      showRARanking,
-                      showAbsencePctRanking,
-                      showStatusRanking,
-                      includeTransfersRanking
+                      showRAFrequencia,
+                      showAbsencePctFrequencia,
+                      showStatusFrequencia,
+                      includeTransfersFrequencia
                     )
                   )
                 }
@@ -1120,10 +1101,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                       selectedTurma!,
                       currentYear,
                       currentTeacher,
-                      showRARanking,
-                      showAbsencePctRanking,
-                      showStatusRanking,
-                      includeTransfersRanking
+                      showRAFrequencia,
+                      showAbsencePctFrequencia,
+                      showStatusFrequencia,
+                      includeTransfersFrequencia
                     )
                   )
                 }
@@ -1324,6 +1305,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
                 <span>Exportar Planilha Completa (Excel XLSX)</span>
               </button>
             </div>
+          </div>
           </div>
         </div>
       )}
