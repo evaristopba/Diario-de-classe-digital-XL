@@ -3,6 +3,7 @@ import { signInWithEmailAndPassword, sendPasswordResetEmail, sincronizarOuCriarC
 import { ref, get } from 'firebase/database';
 import { ModalConfig, Teacher } from '../types';
 import { TurnstileWidget } from './TurnstileWidget';
+import { APP_VERSION_LABEL, APP_BUILD_DATE } from '../lib/version';
 import {
   GraduationCap,
   LogIn,
@@ -554,9 +555,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-slate-100 text-center">
+        <div className="mt-6 pt-4 border-t border-slate-100 text-center space-y-1.5">
           <p className="text-[11px] text-slate-400 leading-relaxed">
             Ambiente seguro integrado ao Firebase. Usuários cadastrados como Administrador têm acesso irrestrito à gestão de escolas, turmas e professores.
+          </p>
+          <p className="text-[10px] font-medium text-slate-400/90">
+            Diário de Classe Digital • {APP_VERSION_LABEL}
+            {APP_BUILD_DATE ? ` (${APP_BUILD_DATE})` : ''}
           </p>
         </div>
       </div>

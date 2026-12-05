@@ -121,8 +121,8 @@ Na faixa **Opções dos Boletins (PDF e XLSX)** acima dos cards, cinco caixas de
 - **☐ Incluir categorias trabalhadas após as notas**: Anexa ao final do boletim (PDF e Excel) as categorias pedagógicas trabalhadas nos planos de aula referentes ao **último bimestre com notas disponíveis** para a turma e componente selecionados.
 - **☑ Indicar alunos transferidos (TR. REC / EXP)**:
   - **Transferência Expedida (`TR. EXP.`)**: Alunos que se transferiram para outra escola durante o ano letivo.
-    - Se a opção estiver marcada, o nome recebe o sufixo: `(TR. EXP. em DD/MM/AAAA)`.
-    - Nos bimestres posteriores à transferência, a nota é preenchida com a sigla `TR. EXP.` em vez de zero ou traço, evitando que a média da turma seja distorcida.
+    - Se a opção estiver marcada, o nome recebe o sufixo: `(TR. EXP. em DD/MM/AAAA)` (ou `(TR. REC. em ... | TR. EXP. em ...)` se também tiver ingressado por transferência).
+    - Nos bimestres **anteriores** à saída que não possuam nota lançada, permanece `-` (não sendo marcado indevidamente como `TR. EXP.`); nos bimestres cursados antes da saída, as notas reais são preservadas; e a partir do bimestre da transferência de saída (sem nota) e nos bimestres seguintes, bem como nas colunas **Média Anual** e **Situação** (em PDF e Excel), exibe `TR. EXP.`, evitando distorção na média da turma.
   - **Transferência Recebida (`TR. REC.`)**: Alunos que ingressaram por transferência no decorrer do ano.
     - Recebe o indicativo `(TR. REC. em DD/MM/AAAA)`.
     - Os bimestres anteriores à matrícula na escola são tratados de acordo com a documentação transferida anexada ao sistema; caso não haja notas anteriores registradas e o aluno conclua todos os bimestres a partir de seu ingresso até o 4º bimestre, a média anual e a situação final (`Aprovado` ou `Retido`) em PDF e Excel são fechadas normalmente sobre os bimestres cursados (mantendo `Em Curso` apenas se houver bimestre em aberto após a entrada).
@@ -227,20 +227,16 @@ Toda a infraestrutura de notas e dados escolares que alimentam os boletins segue
 1. No menu principal lateral, clique em **"Relatórios"** (`📊`).
 2. Selecione a **Escola**, a **Turma**, o **Ano Letivo** e o **Bimestre** desejado no topo da tela.
 3. Se desejar filtrar apenas um componente curricular, selecione-o no dropdown de **Disciplina** (ou mantenha em *"Todas as Disciplinas"*).
-4. No card **"Boletim por Bimestre"**:
-   - Marque se deseja incluir o **RA** dos alunos.
-   - Marque se deseja anexar os **conteúdos trabalhados (BNCC)**.
-5. Clique em **"PDF"** para impressão imediata ou **"XLSX"** para exportar em planilha Excel.
+4. Na faixa **Opções dos Boletins (PDF e XLSX)** (grupo **Comuns**):
+   - Marque se deseja **Exibir coluna de R.A. do aluno**.
+   - Marque se deseja **Incluir categorias trabalhadas após as notas**.
+5. No card **"Boletim por Bimestre"**, clique em **"PDF"** para impressão imediata ou **"XLSX"** para exportar em planilha Excel.
 
 ### Para emitir o Boletim Anual Consolidado:
-1. Na mesma tela de Relatórios, localize o card destacado **"Boletim Anual Consolidado"** (borda verde).
-2. Defina as opções desejadas para PDF e Excel:
-   - **Exibir coluna de R.A. do aluno** (inclui ou oculta o RA).
-   - **Exibir coluna de Situação (Aprovado / Retido)** (inclui ou oculta a coluna de situação final).
-   - **Arredondar Média Anual para inteiro (≥ 0,5)** (opcionalmente arredonda a `Média Anual` para inteiro, mantendo `0,0` por padrão).
-   - **Incluir categorias trabalhadas após as notas** (anexa as categorias do último bimestre que possuir notas disponíveis).
-   - **Indicar alunos transferidos (TR. REC / EXP)** (aponta os históricos de movimentação).
-3. Clique em **"PDF"** ou **"XLSX"**. O sistema compilará os 4 bimestres automaticamente em poucos segundos.
+1. Na mesma tela de Relatórios, configure na faixa **Opções dos Boletins (PDF e XLSX)** os itens desejados para PDF e Excel:
+   - **Comuns**: **Exibir coluna de R.A. do aluno** e **Incluir categorias trabalhadas após as notas**.
+   - **Apenas Boletim Anual**: **Coluna de Situação (Aprovado / Retido)**, **Arredondar Média Anual (≥ 0,5)** e **Transferidos (TR. REC / EXP)**.
+2. No card destacado **"Boletim Anual Consolidado"** (borda verde), clique em **"PDF"** ou **"XLSX"**. O sistema compilará os 4 bimestres automaticamente em poucos segundos.
 
 ---
 

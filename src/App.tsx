@@ -47,6 +47,7 @@ import { BackupScreen } from './components/BackupScreen';
 import { PresentationScreen } from './components/PresentationScreen';
 import { PendingApprovalScreen } from './components/PendingApprovalScreen';
 import { checkUserAccessStatus } from './lib/firebase';
+import { APP_VERSION, APP_VERSION_LABEL, APP_BUILD_DATE } from './lib/version';
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -70,6 +71,7 @@ export function App() {
     title: '',
     message: ''
   });
+  const [availableUpdateVersion, setAvailableUpdateVersion] = useState<string | null>(null);
 
   const verifyUserAccess = async (uid: string) => {
     setAccessChecking(true);
@@ -99,6 +101,34 @@ export function App() {
     });
 
     return () => unsubscribe();
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) {
+      return;
+    }
+
+    let cancelled = false;
+    const checkForUpdates = async () => {
+      try {
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.version && data.version !== APP_VERSION) {
+          setAvailableUpdateVersion(String(data.version));
+        }
+      } catch {
+        // Ignore network/offline errors
+      }
+    };
+
+    checkForUpdates();
+    const onFocus = () => checkForUpdates();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+    };
   }, []);
 
   const handleYearChange = (year: string) => {
@@ -320,6 +350,24 @@ export function App() {
           <PresentationScreen setModal={setModal} onNavigate={setCurrentScreen} />
         )}
       </main>
+
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 pb-6 pt-2 text-center print:hidden">
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 text-[11px] text-slate-400">
+          <span>
+            Diário de Classe Digital • <strong className="font-semibold text-slate-500">{APP_VERSION_LABEL}</strong>
+            {APP_BUILD_DATE ? ` (${APP_BUILD_DATE})` : ''}
+          </span>
+          {availableUpdateVersion && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold border border-indigo-200 transition-colors cursor-pointer"
+            >
+              Nova versão disponível (v{availableUpdateVersion}) • Atualizar
+            </button>
+          )}
+        </div>
+      </footer>
 
       {/* Global Application Modal */}
       <Modal config={modal} onClose={() => setModal((prev) => ({ ...prev, isOpen: false }))} />

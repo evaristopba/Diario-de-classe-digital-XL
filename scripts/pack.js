@@ -1,6 +1,21 @@
 import fs from 'fs';
 import { execSync } from 'child_process';
 
+try {
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  const version = pkg.version || '0.0.1';
+  const now = new Date();
+  const buildDate = now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  fs.writeFileSync(
+    'public/version.json',
+    JSON.stringify({ version, buildDate, builtAt: now.toISOString() }, null, 2) + '\n',
+    'utf8'
+  );
+  console.log(`✅ public/version.json atualizado (v${version} • ${buildDate})`);
+} catch (e) {
+  console.error('Erro ao gerar public/version.json:', e);
+}
+
 console.log('--- 1. Compilando HTML Único com viteSingleFile ---');
 try {
   execSync('npx vite build --config vite.config.singlefile.ts', { stdio: 'inherit' });

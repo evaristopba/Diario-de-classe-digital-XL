@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { ClassRoom, DEFAULT_SUBJECTS, SubjectItem, sortSubjectsByOrder } from '../types';
 import { get, ref, rtdb } from './firebase';
+import { APP_VERSION_LABEL, formatEmissionStamp } from './version';
 
 let _cachedCurricularSubjects: SubjectItem[] | null = null;
 let _cachedSubjectsTime = 0;
@@ -119,7 +120,7 @@ export async function exportToExcelJS(options: ExcelReportOptions) {
   } = options;
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Diário de Classe';
+  workbook.creator = `Diário de Classe ${APP_VERSION_LABEL}`;
   workbook.created = new Date();
 
   const worksheet = workbook.addWorksheet(sheetName, {
@@ -314,6 +315,19 @@ export async function exportToExcelJS(options: ExcelReportOptions) {
     worksheet.getColumn(colNumber).width = finalWidth;
   });
 
+  // 8.1 Carimbo discreto de versão e data de emissão
+  const stampRow = worksheet.addRow([formatEmissionStamp()]);
+  const stampRowNum = stampRow.number;
+  if (numCols > 1) {
+    worksheet.mergeCells(stampRowNum, 1, stampRowNum, numCols);
+  }
+  stampRow.height = 18;
+  for (let c = 1; c <= numCols; c++) {
+    const cell = worksheet.getCell(stampRowNum, c);
+    cell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF64748B' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'right' };
+  }
+
   // 9. Download direto no navegador
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
@@ -361,7 +375,7 @@ export async function exportMultiBlockToExcelJS(options: ExcelMultiBlockReportOp
   } = options;
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Diário de Classe';
+  workbook.creator = `Diário de Classe ${APP_VERSION_LABEL}`;
   workbook.created = new Date();
 
   const worksheet = workbook.addWorksheet(sheetName, {
@@ -563,6 +577,18 @@ export async function exportMultiBlockToExcelJS(options: ExcelMultiBlockReportOp
       }
     });
     worksheet.getColumn(c).width = Math.min(Math.max(maxLen + 4, 12), 70);
+  }
+
+  const stampRow = worksheet.addRow([formatEmissionStamp()]);
+  const stampRowNum = stampRow.number;
+  if (maxCols > 1) {
+    worksheet.mergeCells(stampRowNum, 1, stampRowNum, maxCols);
+  }
+  stampRow.height = 18;
+  for (let c = 1; c <= maxCols; c++) {
+    const cell = worksheet.getCell(stampRowNum, c);
+    cell.font = { name: 'Calibri', size: 9, italic: true, color: { argb: 'FF64748B' } };
+    cell.alignment = { vertical: 'middle', horizontal: 'right' };
   }
 
   // Download

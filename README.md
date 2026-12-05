@@ -15,7 +15,7 @@ Sistema completo para professores, bibliotecários e administradores escolares g
   - **Boletim por Bimestre**: Emissão de notas individuais por estudante no 1º, 2º, 3º ou 4º bimestre em visão geral multi-disciplinar (formato paisagem) ou por componente específico (formato retrato).
   - **Ordem Curricular Personalizável (1, 2, 3...)**: Definição da ordem numérica exata de apresentação das matérias nos boletins do Ensino Fundamental I com atalho para a sequência padrão da BNCC (1º Língua Portuguesa a 10º Computação).
   - **Customizações Oficiais**: Opções de exibição de R.A. do aluno e anexo detalhado das habilidades e conteúdos da BNCC trabalhados no ciclo.
-  - **Boletim Anual Consolidado**: Compilação automática dos 4 bimestres, cálculo proporcional da média anual, fechamento normativo da situação final (`Aprovado`/`Retido`) inclusive para transferências recebidas (`TR. REC.`) cursadas até o 4º bimestre sem notas anteriores, tratamento de `TR. EXP.` e checkboxes opcionais (PDF e Excel) para exibir a coluna de **R.A. do aluno**, a coluna de **Situação (Aprovado / Retido)**, **arredondar a Média Anual para inteiro (≥ 0,5)** e incluir após as notas as **categorias trabalhadas no último bimestre com notas disponíveis**.
+  - **Boletim Anual Consolidado**: Compilação automática dos 4 bimestres, cálculo proporcional da média anual, fechamento normativo da situação final (`Aprovado`/`Retido`) inclusive para transferências recebidas (`TR. REC.`) cursadas até o 4º bimestre sem notas anteriores, tratamento temporal fiel de `TR. EXP.` (exibindo `-` em bimestres anteriores sem nota, preservando notas cursadas e exibindo `TR. EXP.` a partir da saída e na Média Anual/Situação em PDF e Excel) e faixa única externa de checkboxes compartilhados (PDF e Excel) para exibir **R.A.**, **Situação (Aprovado / Retido)**, **arredondar a Média Anual para inteiro (≥ 0,5)** e incluir **categorias trabalhadas no último bimestre com notas disponíveis**.
   - **Ficha Individual do Aluno**: Visão 360º com notas, faltas, ocorrências e leituras da biblioteca em documento único.
   - **Formatos Duplos**: Exportação com 1 clique para PDF diagramado para impressão/assinatura ou planilhas Excel (.xlsx) prontas para análise da secretaria escolar.
 - **Planos de Aula & BNCC**:
@@ -171,5 +171,12 @@ Em desenvolvimento local, copie `.env.example` para `.env` e preencha.
 - `npm run build`: Compila o front-end e o servidor Express (`dist/server.cjs`) para hospedagem Node.
 - `npm run build:web`: Compila apenas o front-end para `dist/` (é o que a Vercel executa).
 - `npm run build:singlefile`: Gera o executável único `public/app-unico.html`.
-- `npm run pack`: Gera os pacotes de distribuição ZIP (`public/diario-de-classe-projeto.zip`, `public/diario-de-classe.zip` e `public/diario-classe.zip`) e o HTML único autônomo (`public/app-unico.html` e `public/diario-de-classe.html`).
+- `npm run pack`: Atualiza `public/version.json`, gera os pacotes de distribuição ZIP (`public/diario-de-classe-projeto.zip`, `public/diario-de-classe.zip` e `public/diario-classe.zip`) e o HTML único autônomo (`public/app-unico.html` e `public/diario-de-classe.html`).
 - `npm run lint`: Valida tipagens e sintaxe TypeScript.
+
+---
+
+## 🏷️ Versionamento
+
+O projeto utiliza **Versionamento Semântico** centralizado no `package.json` (iniciando em `v0.0.1`), exibido no rodapé do sistema e estampado em todos os relatórios PDF e Excel (`.xlsx`), com histórico detalhado em [`CHANGELOG.md`](./CHANGELOG.md).
+

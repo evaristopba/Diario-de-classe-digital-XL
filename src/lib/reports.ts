@@ -14,6 +14,23 @@ import {
   getSubjectName
 } from './excelExport';
 export { getCurricularSubjects, getSubjectName };
+import { formatEmissionStamp } from './version';
+
+function savePDF(doc: jsPDF, filename: string) {
+  const totalPages = doc.getNumberOfPages();
+  const stamp = formatEmissionStamp();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(stamp, 14, pageHeight - 7);
+    doc.text(`Página ${p} de ${totalPages}`, pageWidth - 14, pageHeight - 7, { align: 'right' });
+  }
+  doc.save(filename);
+}
 
 export function formatDate(dateString?: string): string {
   if (!dateString) return '';
@@ -74,6 +91,24 @@ export function isStudentTransferredOutBeforeBimester(student: any, bimester: st
   }
 
   return false;
+}
+
+export function isStudentTransferredOutByBimester(student: any, bimester: string | number): boolean {
+  if (!student || student.status !== 'expedida') return false;
+  if (isStudentTransferredOutBeforeBimester(student, bimester)) return true;
+
+  const outDate = student.transferOutDate || student.transferDate;
+  if (!outDate) return true;
+
+  const parts = outDate.split('T')[0].split('-');
+  if (parts.length < 3) return true;
+  const month = parseInt(parts[1], 10);
+  const bimNum = typeof bimester === 'number' ? bimester : parseInt(String(bimester), 10);
+  if (isNaN(bimNum)) return false;
+
+  // Bimestre em que ocorreu a saída em diante: 1º (Jan-Abr), 2º (Mai-Jul), 3º (Ago-Set), 4º (Out-Dez)
+  const outBimester = month <= 4 ? 1 : month <= 7 ? 2 : month <= 9 ? 3 : 4;
+  return bimNum >= outBimester;
 }
 
 export function isStudentTransferredInAfterBimester(student: any, bimester: string | number): boolean {
@@ -339,7 +374,7 @@ export async function generateBimesterReport(
             }
           });
         }
-        if (isTransferredOut || (student.status === 'expedida' && nota === '-')) {
+        if (isTransferredOut || (nota === '-' && isStudentTransferredOutByBimester(student, bimester))) {
           nota = 'TR. EXP.';
         }
         row.push(nota);
@@ -403,7 +438,7 @@ export async function generateBimesterReport(
         });
       }
 
-      if (isTransferredOut || (student.status === 'expedida' && nota === '-')) {
+      if (isTransferredOut || (nota === '-' && isStudentTransferredOutByBimester(student, bimester))) {
         nota = 'TR. EXP.';
       }
       const singleRow = [student.number, studentName];
@@ -467,7 +502,7 @@ export async function generateBimesterReport(
     }
   }
 
-  doc.save(`boletim_${bimester}bim_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `boletim_${bimester}bim_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 // 1.1 Boletim Bimestral XLSX
@@ -553,7 +588,7 @@ export async function generateBimesterReportXLSX(
             }
           });
         }
-        if (isTransferredOut || (student.status === 'expedida' && notaVal === '-')) {
+        if (isTransferredOut || (notaVal === '-' && isStudentTransferredOutByBimester(student, bimester))) {
           notaVal = 'TR. EXP.';
         }
         rowObj[sub.id] = notaVal;
@@ -596,7 +631,7 @@ export async function generateBimesterReportXLSX(
         });
       }
 
-      if (isTransferredOut || (student.status === 'expedida' && notaVal === '-')) {
+      if (isTransferredOut || (notaVal === '-' && isStudentTransferredOutByBimester(student, bimester))) {
         notaVal = 'TR. EXP.';
       }
       const rowObj: any = {
@@ -780,7 +815,7 @@ export async function generateAnnualReport(
         }
       }
 
-      if (isTransferredOutInBim || (isExpedido && nota === '-')) {
+      if (isTransferredOutInBim || (nota === '-' && isStudentTransferredOutByBimester(student, b))) {
         nota = 'TR. EXP.';
       }
       row.push(nota);
@@ -893,7 +928,7 @@ export async function generateAnnualReport(
     }
   }
 
-  doc.save(`boletim_anual_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `boletim_anual_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 // 1.2 Boletim Anual XLSX
@@ -1019,7 +1054,7 @@ export async function generateAnnualReportXLSX(
         }
       }
 
-      if (isTransferredOutInBim || (isExpedido && notaVal === '-')) {
+      if (isTransferredOutInBim || (notaVal === '-' && isStudentTransferredOutByBimester(student, b))) {
         notaVal = 'TR. EXP.';
       }
       rowObj[`b${b}`] = notaVal;
@@ -1032,7 +1067,7 @@ export async function generateAnnualReportXLSX(
           ? Math.round(Number(rawAvg.toFixed(4)))
           : parseFloat(rawAvg.toFixed(1))
         : null;
-    rowObj.media = finalAvgNum !== null ? finalAvgNum : '-';
+    rowObj.media = isExpedido ? 'TR. EXP.' : finalAvgNum !== null ? finalAvgNum : '-';
 
     if (showSituacao) {
       rowObj.situacao = computeAnnualSituation(student, bimestersWithGrades, count, finalAvgNum);
@@ -1178,7 +1213,7 @@ export async function generateClassPerformanceReport(
     theme: 'grid'
   });
 
-  doc.save(`desempenho_turma_${bimester}bim_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `desempenho_turma_${bimester}bim_${subject}_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 // 1.3 Desempenho da Turma XLSX
@@ -1632,7 +1667,7 @@ export async function generateStudentEvolutionReport(
     });
   }
 
-  doc.save(`evolucao_alunos_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `evolucao_alunos_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 export interface TrajectoryReportStudentItem {
@@ -2095,7 +2130,7 @@ export function generateClassChartSinglePagePDF(
   doc.text(`Total de alunos plotados: ${options.studentsTrajectory.length}`, 283, 202, { align: 'right' });
 
   const turmaName = options.turma ? `${options.turma.year}${options.turma.letter}` : 'turma';
-  doc.save(`grafico_turma_completa_${turmaName}_${options.currentYear}.pdf`);
+  savePDF(doc, `grafico_turma_completa_${turmaName}_${options.currentYear}.pdf`);
   return doc;
 }
 
@@ -2417,7 +2452,7 @@ export function generateClassFullTrajectoriesReportPDF({
   }
 
   const fileName = `evolucao_turma_${turma ? `${turma.year}${turma.letter}` : ''}_todos_alunos_graficos.pdf`;
-  doc.save(fileName);
+  savePDF(doc, fileName);
   return doc;
 }
 
@@ -2993,7 +3028,7 @@ export async function generateClassesComparisonReport(currentYear: string) {
     theme: 'grid'
   });
 
-  doc.save(`comparativo_turmas_${currentYear}.pdf`);
+  savePDF(doc, `comparativo_turmas_${currentYear}.pdf`);
 }
 
 // 1.5 Comparativo entre Turmas XLSX
@@ -3212,7 +3247,7 @@ export async function generateAttendanceReport(
     columnStyles
   });
 
-  doc.save(`frequencia_${bimester}bim_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `frequencia_${bimester}bim_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 export async function generateAttendanceReportXLSX(
@@ -3476,7 +3511,7 @@ export async function generateDailyAttendanceReport(
     }
   });
 
-  doc.save(`mapa_frequencia_dia_a_dia_${turma.year}${turma.letter}_bim${bimester}_${currentYear}.pdf`);
+  savePDF(doc, `mapa_frequencia_dia_a_dia_${turma.year}${turma.letter}_bim${bimester}_${currentYear}.pdf`);
 }
 
 /**
@@ -3708,7 +3743,7 @@ export async function generateAbsenceReport(
     columnStyles
   });
 
-  doc.save(`ranking_faltas_${bimester}bim.pdf`);
+  savePDF(doc, `ranking_faltas_${bimester}bim.pdf`);
 }
 
 export async function generateAbsenceReportXLSX(
@@ -3936,7 +3971,7 @@ export async function generateIndividualStudentReport(
     doc.text('Espaço reservado para anotações do conselho de classe e observações do professor regente.', 16, y + 10);
   });
 
-  doc.save(`ficha_individual_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `ficha_individual_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 export async function generateIndividualStudentReportXLSX(
@@ -4098,7 +4133,7 @@ export async function generateAtRiskStudentsReport(classId: string, turma: Class
     theme: 'grid'
   });
 
-  doc.save(`alunos_em_risco_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `alunos_em_risco_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 export async function generateAtRiskStudentsReportXLSX(
@@ -4233,7 +4268,7 @@ export async function generateTransfersReport(classId: string | null, currentYea
     theme: 'grid'
   });
 
-  doc.save(`transferencias_${currentYear}.pdf`);
+  savePDF(doc, `transferencias_${currentYear}.pdf`);
 }
 
 export async function generateTransfersReportXLSX(classId: string | null, currentYear: string, teacher?: string) {
@@ -4351,7 +4386,7 @@ export async function generateLessonPlanReport(classId: string, bimester: string
     styles: { fontSize: 8 }
   });
 
-  doc.save(`diario_conteudo_${bimester}bim.pdf`);
+  savePDF(doc, `diario_conteudo_${bimester}bim.pdf`);
 }
 
 export async function generateLessonPlanReportXLSX(
@@ -4463,7 +4498,7 @@ export async function generateCategoryReport(classId: string, bimester: string, 
     theme: 'grid'
   });
 
-  doc.save(`relatorio_categorias_${bimester}bim.pdf`);
+  savePDF(doc, `relatorio_categorias_${bimester}bim.pdf`);
 }
 
 export async function generateCategoryReportXLSX(
@@ -4579,7 +4614,7 @@ export async function generateBNCCPerformanceReport(classId: string, bimester: s
     styles: { fontSize: 8 }
   });
 
-  doc.save(`bncc_habilidades_${bimester}bim.pdf`);
+  savePDF(doc, `bncc_habilidades_${bimester}bim.pdf`);
 }
 
 export async function generateBNCCPerformanceReportXLSX(
@@ -4718,7 +4753,7 @@ export async function generateBNCCCoverageReport(classId: string, turma: ClassRo
     }
   });
 
-  doc.save(`cobertura_bncc_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `cobertura_bncc_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 export async function generateBNCCCoverageReportXLSX(
@@ -4817,7 +4852,7 @@ export async function generateLessonsPeriodReport(classId: string, bimester: str
     theme: 'grid'
   });
 
-  doc.save(`aulas_periodo_${bimester}bim.pdf`);
+  savePDF(doc, `aulas_periodo_${bimester}bim.pdf`);
 }
 
 export async function generateLessonsPeriodReportXLSX(
@@ -4927,7 +4962,7 @@ export async function generateEventsReport(classId: string, bimester: string, tu
     theme: 'grid'
   });
 
-  doc.save(`ocorrencias_${bimester}bim.pdf`);
+  savePDF(doc, `ocorrencias_${bimester}bim.pdf`);
 }
 
 export async function generateEventsReportXLSX(
@@ -5062,7 +5097,7 @@ export async function generateEventsByTypeReport(classId: string, bimester: stri
     theme: 'grid'
   });
 
-  doc.save(`ocorrencias_por_tipo_${bimester}bim.pdf`);
+  savePDF(doc, `ocorrencias_por_tipo_${bimester}bim.pdf`);
 }
 
 export async function generateEventsByTypeReportXLSX(
@@ -5217,7 +5252,7 @@ export async function generateConsolidatedReport(classId: string, turma: ClassRo
     styles: { fontSize: 8 }
   });
 
-  doc.save(`consolidado_turma_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
+  savePDF(doc, `consolidado_turma_${turma ? `${turma.year}_${turma.letter}` : ''}.pdf`);
 }
 
 export async function generateConsolidatedReportXLSX(
@@ -5939,7 +5974,7 @@ export async function generateClassesAbsenceRankingReport(options: {
   doc.text('■ Adequado: Ausência < 10.0% (Regular)', margin + 252, legY + 9);
 
   const cleanSchool = (schoolName || 'todas_escolas').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  doc.save(`ranking_turmas_mais_faltantes_${currentYear}_${cleanSchool}.pdf`);
+  savePDF(doc, `ranking_turmas_mais_faltantes_${currentYear}_${cleanSchool}.pdf`);
 }
 
 /**
